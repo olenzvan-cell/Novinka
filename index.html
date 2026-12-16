@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>2.5D Shooter</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #111;
+    color: #eee;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  #gameContainer {
+    position: relative;
+    width: 960px;
+    height: 540px;
+    background: #000;
+    border: 3px solid #444;
+    box-shadow: 0 0 30px rgba(0,0,0,0.8);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .screen {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.92);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+  }
+  .screen h1 {
+    font-size: 48px;
+    margin-bottom: 20px;
+    color: #f44;
+    text-shadow: 0 0 15px #f00;
+  }
+  .screen p {
+    margin: 8px 0;
+    font-size: 18px;
+    color: #ccc;
+  }
+  .btn {
+    margin-top: 25px;
+    padding: 14px 40px;
+    font-size: 20px;
+    background: #c22;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .btn:hover {
+    background: #e33;
+    transform: scale(1.05);
+  }
+  #hud {
+    position: absolute;
+    bottom: 15px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 20px;
+    pointer-events: none;
+    text-shadow: 0 0 8px #000;
+    z-index: 5;
+  }
+  #weaponName {
+    color: #ff0;
+  }
+  #crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    pointer-events: none;
+    z-index: 5;
+  }
+  #crosshair::before, #crosshair::after {
+    content: '';
+    position: absolute;
+    background: #fff;
+  }
+  #crosshair::before {
+    width: 2px;
+    height: 18px;
+    left: 8px;
+  }
+  #crosshair::after {
+    width: 18px;
+    height: 2px;
+    top: 8px;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="gameContainer">
+  <canvas id="game" width="960" height="540"></canvas>
+
+  <!-- Прицел -->
+  <div id="crosshair" class="hidden"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div>❤️ <span id="hp">100</span></div>
+    <div id="weaponName">Пистолет</div>
+    <div>🔫 <span id="ammo">12</span></div>
+  </div>
+
+  <!-- Меню -->
+  <div id="menu" class="screen">
+    <h1>2.5D SHOOTER</h1>
+    <p>WASD — движение</p>
+    <p>Мышь — поворот</p>
+    <p>ЛКМ — стрельба</p>
+    <p>1 / 2 — смена оружия</p>
+    <p>ESC — пауза</p>
+    <button class="btn" onclick="startGame()">ИГРАТЬ</button>
+  </div>
+
+  <div id="pause" class="screen hidden">
+    <h1>ПАУЗА</h1>
+    <button class="btn" onclick="resumeGame()">Продолжить</button>
+    <button class="btn" style="margin-top:15px;background:#555" onclick="location.reload()">В меню</button>
+  </div>
+
+  <div id="gameover" class="screen hidden">
+    <h1>ТЫ ПОГИБ</h1>
+    <p>Убито врагов: <span id="kills">0</span></p>
+    <button class="btn" onclick="location.reload()">Заново</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+
+// ===== НАСТРОЙКИ =====
+const FOV = Math.PI / 3;
+const HALF_FOV = FOV / 2;
+const NUM_RAYS = 320;
+const MAX_DEPTH = 16;
+const DELTA_ANGLE = FOV / NUM_RAYS;
+const DIST = NUM_RAYS / (2 * Math.tan(HALF_FOV));
+const PROJ_COEFF = 0.8 * DIST * 80;
+const SCALE = W / NUM_RAYS;
+
+// Карта (1 = стена)
+const map = [
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1],
+  [1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,1,1,0,1],
+  [1,0,0,1,1,0,0,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1],
+  [1,0,0,0,0,0,1,1,0,1,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,1,1,0,0,1],
+  [1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+];
+const MAP_W = map[0].length;
+const MAP_H = map.length;
+const TILE = 64;
+
+// ===== ИГРОК =====
+let player = {
+  x: 1.5 * TILE,
+  y: 1.5 * TILE,
+  angle: 0,
+  hp: 100,
+  speed: 2.8,
+  rotSpeed: 0.04
+};
+
+// ===== ОРУЖИЕ =====
+const weapons = [
+  { name: 'Пистолет', damage: 25, ammo: 12, maxAmmo: 12, fireRate: 280, spread: 0.9 },
+  { name: 'Дробовик', damage: 55, ammo: 6, maxAmmo: 6, fireRate: 650, range: 0.65 }
+];
+let currentWeapon = 0;
+let lastShot = 0;
+let kills = 0;
+
+// ===== ВРАГИ =====
+let enemies = [];
+function spawnEnemies() {
+  enemies = [
+    { x: 8*TILE, y: 3*TILE, hp: 60, speed: 1.1, alive: true },
+    { x: 12*TILE, y: 8*TILE, hp: 60, speed: 1.0, alive: true },
+    { x: 4*TILE, y: 11*TILE, hp: 80, speed: 0.9, alive: true },
+    { x: 10*TILE, y: 13*TILE, hp: 50, speed: 1.3, alive: true },
+    { x: 6*TILE, y: 6*TILE, hp: 70, speed: 1.0, alive: true }
+  ];
+}
+
+// ===== УПРАВЛЕНИЕ =====
+const keys = {};
+let mouseLocked = false;
+let gameState = 'menu'; // menu, play, pause, dead
+
+document.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Escape' && gameState === 'play') pauseGame();
+  if (e.code === 'Digit1') switchWeapon(0);
+  if (e.code === 'Digit2') switchWeapon(1);
+});
+document.addEventListener('keyup', e => keys[e.code] = false);
+
+canvas.addEventListener('click', () => {
+  if (gameState === 'play' && !mouseLocked) {
+    canvas.requestPointerLock();
+  }
+  if (gameState === 'play') shoot();
+});
+
+document.addEventListener('pointerlockchange', () => {
+  mouseLocked = document.pointerLockElement === canvas;
+});
+
+document.addEventListener('mousemove', e => {
+  if (mouseLocked && gameState === 'play') {
+    player.angle += e.movementX * 0.0025;
+  }
+});
+
+// ===== ФУНКЦИИ =====
+function startGame() {
+  document.getElementById('menu').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('crosshair').classList.remove('hidden');
+  player.hp = 100;
+  weapons[0].ammo = 12;
+  weapons[1].ammo = 6;
+  currentWeapon = 0;
+  kills = 0;
+  spawnEnemies();
+  updateHUD();
+  gameState = 'play';
+  canvas.requestPointerLock();
+  requestAnimationFrame(loop);
+}
+
+function pauseGame() {
+  gameState = 'pause';
+  document.exitPointerLock();
+  document.getElementById('pause').classList.remove('hidden');
+}
+
+function resumeGame() {
+  document.getElementById('pause').classList.add('hidden');
+  gameState = 'play';
+  canvas.requestPointerLock();
+  requestAnimationFrame(loop);
+}
+
+function gameOver() {
+  gameState = 'dead';
+  document.exitPointerLock();
+  document.getElementById('kills').textContent = kills;
+  document.getElementById('gameover').classList.remove('hidden');
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('crosshair').classList.add('hidden');
+}
+
+function switchWeapon(id) {
+  currentWeapon = id;
+  updateHUD();
+}
+
+function updateHUD() {
+  document.getElementById('hp').textContent = Math.max(0, Math.floor(player.hp));
+  document.getElementById('ammo').textContent = weapons[currentWeapon].ammo;
+  document.getElementById('weaponName').textContent = weapons[currentWeapon].name;
+}
+
+function shoot() {
+  const now = performance.now();
+  const w = weapons[currentWeapon];
+  if (now - lastShot < w.fireRate || w.ammo <= 0) return;
+  lastShot = now;
+  w.ammo--;
+  updateHUD();
+
+  // Луч стрельбы
+  const rayAngle = player.angle;
+  let hit = false;
+  for (let d = 0; d < MAX_DEPTH * TILE; d += 4) {
+    const rx = player.x + Math.cos(rayAngle) * d;
+    const ry = player.y + Math.sin(rayAngle) * d;
+    const mx = Math.floor(rx / TILE);
+    const my = Math.floor(ry / TILE);
+    if (mx < 0 || my < 0 || mx >= MAP_W || my >= MAP_H || map[my][mx] === 1) break;
+
+    for (let e of enemies) {
+      if (!e.alive) continue;
+      const dist = Math.hypot(e.x - rx, e.y - ry);
+      if (dist < 25) {
+        e.hp -= w.damage;
+        if (e.hp <= 0) {
+          e.alive = false;
+          kills++;
+        }
+        hit = true;
+        break;
+      }
+    }
+    if (hit) break;
+  }
+}
+
+// ===== ДВИЖЕНИЕ =====
+function movePlayer() {
+  let dx = 0, dy = 0;
+  if (keys['KeyW']) {
+    dx += Math.cos(player.angle) * player.speed;
+    dy += Math.sin(player.angle) * player.speed;
+  }
+  if (keys['KeyS']) {
+    dx -= Math.cos(player.angle) * player.speed;
+    dy -= Math.sin(player.angle) * player.speed;
+  }
+  if (keys['KeyA']) {
+    dx += Math.cos(player.angle - Math.PI/2) * player.speed * 0.7;
+    dy += Math.sin(player.angle - Math.PI/2) * player.speed * 0.7;
+  }
+  if (keys['KeyD']) {
+    dx += Math.cos(player.angle + Math.PI/2) * player.speed * 0.7;
+    dy += Math.sin(player.angle + Math.PI/2) * player.speed * 0.7;
+  }
+
+  // Коллизии
+  const nextX = player.x + dx;
+  const nextY = player.y + dy;
+  if (map[Math.floor(player.y / TILE)][Math.floor(nextX / TILE)] === 0)
+    player.x = nextX;
+  if (map[Math.floor(nextY / TILE)][Math.floor(player.x / TILE)] === 0)
+    player.y = nextY;
+}
+
+// ===== ВРАГИ =====
+function updateEnemies() {
+  for (let e of enemies) {
+    if (!e.alive) continue;
+    const dist = Math.hypot(e.x - player.x, e.y - player.y);
+    if (dist < 40) {
+      player.hp -= 0.4;
+      updateHUD();
+      if (player.hp <= 0) gameOver();
+      continue;
+    }
+    if (dist < 400) {
+      const angle = Math.atan2(player.y - e.y, player.x - e.x);
+      const nx = e.x + Math.cos(angle) * e.speed;
+      const ny = e.y + Math.sin(angle) * e.speed;
+      if (map[Math.floor(e.y / TILE)][Math.floor(nx / TILE)] === 0) e.x = nx;
+      if (map[Math.floor(ny / TILE)][Math.floor(e.x / TILE)] === 0) e.y = ny;
+    }
+  }
+}
+
+// ===== RAYCASTING =====
+function castRays() {
+  // Небо и пол
+  ctx.fillStyle = '#335';
+  ctx.fillRect(0, 0, W, H/2);
+  ctx.fillStyle = '#333';
+  ctx.fillRect(0, H/2, W, H/2);
+
+  let rayAngle = player.angle - HALF_FOV;
+
+  for (let ray = 0; ray < NUM_RAYS; ray++) {
+    let depth = 0;
+    let hit = false;
+    let wallX, wallY;
+
+    while (depth < MAX_DEPTH * TILE && !hit) {
+      depth += 2;
+      wallX = player.x + Math.cos(rayAngle) * depth;
+      wallY = player.y + Math.sin(rayAngle) * depth;
+      const mx = Math.floor(wallX / TILE);
+      const my = Math.floor(wallY / TILE);
+
+      if (mx < 0 || my < 0 || mx >= MAP_W || my >= MAP_H || map[my][mx] === 1) {
+        hit = true;
+      }
+    }
+
+    // Исправление fisheye
+    depth *= Math.cos(player.angle - rayAngle);
+
+    const projHeight = Math.min(PROJ_COEFF / (depth + 0.0001), H * 2);
+    const brightness = Math.max(30, 255 - depth * 0.6);
+    const color = `rgb(\( {brightness * 0.6}, \){brightness * 0.6},${brightness})`;
+
+    ctx.fillStyle = color;
+    ctx.fillRect(ray * SCALE, H/2 - projHeight/2, SCALE + 1, projHeight);
+
+    rayAngle += DELTA_ANGLE;
+  }
+}
+
+// ===== ОТРИСОВКА ВРАГОВ (спрайты) =====
+function drawEnemies() {
+  const sprites = [];
+  for (let e of enemies) {
+    if (!e.alive) continue;
+    const dx = e.x - player.x;
+    const dy = e.y - player.y;
+    const dist = Math.hypot(dx, dy);
+    let angle = Math.atan2(dy, dx) - player.angle;
+
+    // Нормализация угла
+    while (angle > Math.PI) angle -= Math.PI * 2;
+    while (angle < -Math.PI) angle += Math.PI * 2;
+
+    if (Math.abs(angle) < HALF_FOV + 0.2 && dist > 30) {
+      sprites.push({ e, dist, angle });
+    }
+  }
+
+  // Сортировка по дальности (дальние сначала)
+  sprites.sort((a, b) => b.dist - a.dist);
+
+  for (let s of sprites) {
+    const size = Math.min(300, (TILE * 1.8 * DIST) / s.dist);
+    const x = W/2 + Math.tan(s.angle) * DIST - size/2;
+    const y = H/2 - size/2;
+
+    // Простая "текстура" врага
+    ctx.fillStyle = `rgba(180,30,30,${Math.max(0.3, 1 - s.dist/600)})`;
+    ctx.fillRect(x, y, size, size);
+    // Голова
+    ctx.fillStyle = '#a00';
+    ctx.beginPath();
+    ctx.arc(x + size/2, y + size*0.25, size*0.22, 0, Math.PI*2);
+    ctx.fill();
+  }
+}
+
+// ===== ГЛАВНЫЙ ЦИКЛ =====
+function loop() {
+  if (gameState !== 'play') return;
+
+  movePlayer();
+  updateEnemies();
+  castRays();
+  drawEnemies();
+
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+  </html>
