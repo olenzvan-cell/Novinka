@@ -6,104 +6,137 @@
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
-    background: #111;
+    background: #0a0a0a;
     color: #eee;
-    font-family: 'Segoe UI', Arial, sans-serif;
+    font-family: 'Segoe UI', system-ui, sans-serif;
     overflow: hidden;
     height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
   }
+
   #gameContainer {
     position: relative;
     width: 960px;
     height: 540px;
     background: #000;
-    border: 3px solid #444;
-    box-shadow: 0 0 30px rgba(0,0,0,0.8);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 0 40px rgba(0,0,0,0.9);
   }
+
   canvas {
     display: block;
     width: 100%;
     height: 100%;
   }
+
+  /* ===== ЭКРАНЫ ===== */
   .screen {
     position: absolute;
     inset: 0;
-    background: rgba(0,0,0,0.92);
+    background: radial-gradient(ellipse at center, #1a0a0a 0%, #050505 70%);
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    z-index: 10;
+    z-index: 20;
   }
+
   .screen h1 {
-    font-size: 48px;
-    margin-bottom: 20px;
-    color: #f44;
-    text-shadow: 0 0 15px #f00;
+    font-size: 64px;
+    font-weight: 800;
+    letter-spacing: 6px;
+    color: #ff2a2a;
+    text-shadow: 0 0 20px rgba(255, 40, 40, 0.6),
+                 0 0 40px rgba(255, 40, 40, 0.3);
+    margin-bottom: 50px;
   }
-  .screen p {
-    margin: 8px 0;
-    font-size: 18px;
-    color: #ccc;
-  }
+
   .btn {
-    margin-top: 25px;
-    padding: 14px 40px;
-    font-size: 20px;
-    background: #c22;
-    color: white;
-    border: none;
-    border-radius: 6px;
+    padding: 16px 64px;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    background: transparent;
+    color: #ff2a2a;
+    border: 2px solid #ff2a2a;
+    border-radius: 4px;
     cursor: pointer;
-    transition: 0.2s;
+    transition: all 0.25s ease;
+    text-transform: uppercase;
   }
+
   .btn:hover {
-    background: #e33;
-    transform: scale(1.05);
+    background: #ff2a2a;
+    color: #111;
+    box-shadow: 0 0 25px rgba(255, 42, 42, 0.5);
   }
+
+  .btn-secondary {
+    margin-top: 18px;
+    border-color: #555;
+    color: #888;
+    font-size: 16px;
+    padding: 12px 40px;
+  }
+
+  .btn-secondary:hover {
+    background: #333;
+    color: #eee;
+    border-color: #777;
+    box-shadow: none;
+  }
+
+  /* ===== HUD ===== */
   #hud {
     position: absolute;
-    bottom: 15px;
-    left: 20px;
-    right: 20px;
+    bottom: 20px;
+    left: 25px;
+    right: 25px;
     display: flex;
     justify-content: space-between;
+    align-items: center;
     font-size: 20px;
+    font-weight: 500;
     pointer-events: none;
-    text-shadow: 0 0 8px #000;
-    z-index: 5;
+    text-shadow: 0 2px 6px #000;
+    z-index: 10;
   }
+
   #weaponName {
-    color: #ff0;
+    color: #ffcc00;
+    letter-spacing: 1px;
   }
+
   #crosshair {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 18px;
-    height: 18px;
-    margin: -9px 0 0 -9px;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
     pointer-events: none;
-    z-index: 5;
+    z-index: 10;
   }
-  #crosshair::before, #crosshair::after {
+  #crosshair::before,
+  #crosshair::after {
     content: '';
     position: absolute;
-    background: #fff;
+    background: rgba(255,255,255,0.9);
   }
   #crosshair::before {
     width: 2px;
-    height: 18px;
-    left: 8px;
+    height: 16px;
+    left: 7px;
   }
   #crosshair::after {
-    width: 18px;
+    width: 16px;
     height: 2px;
-    top: 8px;
+    top: 7px;
   }
+
   .hidden { display: none !important; }
 </style>
 </head>
@@ -112,36 +145,30 @@
 <div id="gameContainer">
   <canvas id="game" width="960" height="540"></canvas>
 
-  <!-- Прицел -->
   <div id="crosshair" class="hidden"></div>
 
-  <!-- HUD -->
   <div id="hud" class="hidden">
     <div>❤️ <span id="hp">100</span></div>
-    <div id="weaponName">Пистолет</div>
+    <div id="weaponName">ПИСТОЛЕТ</div>
     <div>🔫 <span id="ammo">12</span></div>
   </div>
 
-  <!-- Меню -->
+  <!-- ГЛАВНОЕ МЕНЮ -->
   <div id="menu" class="screen">
-    <h1>2.5D SHOOTER</h1>
-    <p>WASD — движение</p>
-    <p>Мышь — поворот</p>
-    <p>ЛКМ — стрельба</p>
-    <p>1 / 2 — смена оружия</p>
-    <p>ESC — пауза</p>
-    <button class="btn" onclick="startGame()">ИГРАТЬ</button>
+    <h1>SHOOTER</h1>
+    <button class="btn" onclick="startGame()">Играть</button>
   </div>
 
+  <!-- ПАУЗА -->
   <div id="pause" class="screen hidden">
     <h1>ПАУЗА</h1>
     <button class="btn" onclick="resumeGame()">Продолжить</button>
-    <button class="btn" style="margin-top:15px;background:#555" onclick="location.reload()">В меню</button>
+    <button class="btn btn-secondary" onclick="location.reload()">В меню</button>
   </div>
 
+  <!-- GAME OVER -->
   <div id="gameover" class="screen hidden">
-    <h1>ТЫ ПОГИБ</h1>
-    <p>Убито врагов: <span id="kills">0</span></p>
+    <h1>ПОГИБ</h1>
     <button class="btn" onclick="location.reload()">Заново</button>
   </div>
 </div>
@@ -162,7 +189,6 @@ const DIST = NUM_RAYS / (2 * Math.tan(HALF_FOV));
 const PROJ_COEFF = 0.8 * DIST * 80;
 const SCALE = W / NUM_RAYS;
 
-// Карта (1 = стена)
 const map = [
   [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
   [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
@@ -185,26 +211,22 @@ const MAP_W = map[0].length;
 const MAP_H = map.length;
 const TILE = 64;
 
-// ===== ИГРОК =====
 let player = {
   x: 1.5 * TILE,
   y: 1.5 * TILE,
   angle: 0,
   hp: 100,
-  speed: 2.8,
-  rotSpeed: 0.04
+  speed: 2.8
 };
 
-// ===== ОРУЖИЕ =====
 const weapons = [
-  { name: 'Пистолет', damage: 25, ammo: 12, maxAmmo: 12, fireRate: 280, spread: 0.9 },
-  { name: 'Дробовик', damage: 55, ammo: 6, maxAmmo: 6, fireRate: 650, range: 0.65 }
+  { name: 'ПИСТОЛЕТ', damage: 25, ammo: 12, maxAmmo: 12, fireRate: 280 },
+  { name: 'ДРОБОВИК', damage: 55, ammo: 6, maxAmmo: 6, fireRate: 650 }
 ];
 let currentWeapon = 0;
 let lastShot = 0;
 let kills = 0;
 
-// ===== ВРАГИ =====
 let enemies = [];
 function spawnEnemies() {
   enemies = [
@@ -216,10 +238,9 @@ function spawnEnemies() {
   ];
 }
 
-// ===== УПРАВЛЕНИЕ =====
 const keys = {};
 let mouseLocked = false;
-let gameState = 'menu'; // menu, play, pause, dead
+let gameState = 'menu';
 
 document.addEventListener('keydown', e => {
   keys[e.code] = true;
@@ -246,7 +267,6 @@ document.addEventListener('mousemove', e => {
   }
 });
 
-// ===== ФУНКЦИИ =====
 function startGame() {
   document.getElementById('menu').classList.add('hidden');
   document.getElementById('hud').classList.remove('hidden');
@@ -279,7 +299,6 @@ function resumeGame() {
 function gameOver() {
   gameState = 'dead';
   document.exitPointerLock();
-  document.getElementById('kills').textContent = kills;
   document.getElementById('gameover').classList.remove('hidden');
   document.getElementById('hud').classList.add('hidden');
   document.getElementById('crosshair').classList.add('hidden');
@@ -304,7 +323,6 @@ function shoot() {
   w.ammo--;
   updateHUD();
 
-  // Луч стрельбы
   const rayAngle = player.angle;
   let hit = false;
   for (let d = 0; d < MAX_DEPTH * TILE; d += 4) {
@@ -316,8 +334,7 @@ function shoot() {
 
     for (let e of enemies) {
       if (!e.alive) continue;
-      const dist = Math.hypot(e.x - rx, e.y - ry);
-      if (dist < 25) {
+      if (Math.hypot(e.x - rx, e.y - ry) < 25) {
         e.hp -= w.damage;
         if (e.hp <= 0) {
           e.alive = false;
@@ -331,7 +348,6 @@ function shoot() {
   }
 }
 
-// ===== ДВИЖЕНИЕ =====
 function movePlayer() {
   let dx = 0, dy = 0;
   if (keys['KeyW']) {
@@ -351,16 +367,12 @@ function movePlayer() {
     dy += Math.sin(player.angle + Math.PI/2) * player.speed * 0.7;
   }
 
-  // Коллизии
   const nextX = player.x + dx;
   const nextY = player.y + dy;
-  if (map[Math.floor(player.y / TILE)][Math.floor(nextX / TILE)] === 0)
-    player.x = nextX;
-  if (map[Math.floor(nextY / TILE)][Math.floor(player.x / TILE)] === 0)
-    player.y = nextY;
+  if (map[Math.floor(player.y / TILE)][Math.floor(nextX / TILE)] === 0) player.x = nextX;
+  if (map[Math.floor(nextY / TILE)][Math.floor(player.x / TILE)] === 0) player.y = nextY;
 }
 
-// ===== ВРАГИ =====
 function updateEnemies() {
   for (let e of enemies) {
     if (!e.alive) continue;
@@ -381,12 +393,10 @@ function updateEnemies() {
   }
 }
 
-// ===== RAYCASTING =====
 function castRays() {
-  // Небо и пол
-  ctx.fillStyle = '#335';
+  ctx.fillStyle = '#1a2030';
   ctx.fillRect(0, 0, W, H/2);
-  ctx.fillStyle = '#333';
+  ctx.fillStyle = '#222';
   ctx.fillRect(0, H/2, W, H/2);
 
   let rayAngle = player.angle - HALF_FOV;
@@ -394,12 +404,11 @@ function castRays() {
   for (let ray = 0; ray < NUM_RAYS; ray++) {
     let depth = 0;
     let hit = false;
-    let wallX, wallY;
 
     while (depth < MAX_DEPTH * TILE && !hit) {
       depth += 2;
-      wallX = player.x + Math.cos(rayAngle) * depth;
-      wallY = player.y + Math.sin(rayAngle) * depth;
+      const wallX = player.x + Math.cos(rayAngle) * depth;
+      const wallY = player.y + Math.sin(rayAngle) * depth;
       const mx = Math.floor(wallX / TILE);
       const my = Math.floor(wallY / TILE);
 
@@ -408,21 +417,16 @@ function castRays() {
       }
     }
 
-    // Исправление fisheye
     depth *= Math.cos(player.angle - rayAngle);
-
     const projHeight = Math.min(PROJ_COEFF / (depth + 0.0001), H * 2);
-    const brightness = Math.max(30, 255 - depth * 0.6);
-    const color = `rgb(\( {brightness * 0.6}, \){brightness * 0.6},${brightness})`;
-
-    ctx.fillStyle = color;
+    const brightness = Math.max(40, 220 - depth * 0.55);
+    ctx.fillStyle = `rgb(\( {brightness*0.55}, \){brightness*0.55},${brightness})`;
     ctx.fillRect(ray * SCALE, H/2 - projHeight/2, SCALE + 1, projHeight);
 
     rayAngle += DELTA_ANGLE;
   }
 }
 
-// ===== ОТРИСОВКА ВРАГОВ (спрайты) =====
 function drawEnemies() {
   const sprites = [];
   for (let e of enemies) {
@@ -432,7 +436,6 @@ function drawEnemies() {
     const dist = Math.hypot(dx, dy);
     let angle = Math.atan2(dy, dx) - player.angle;
 
-    // Нормализация угла
     while (angle > Math.PI) angle -= Math.PI * 2;
     while (angle < -Math.PI) angle += Math.PI * 2;
 
@@ -441,7 +444,6 @@ function drawEnemies() {
     }
   }
 
-  // Сортировка по дальности (дальние сначала)
   sprites.sort((a, b) => b.dist - a.dist);
 
   for (let s of sprites) {
@@ -449,10 +451,8 @@ function drawEnemies() {
     const x = W/2 + Math.tan(s.angle) * DIST - size/2;
     const y = H/2 - size/2;
 
-    // Простая "текстура" врага
-    ctx.fillStyle = `rgba(180,30,30,${Math.max(0.3, 1 - s.dist/600)})`;
+    ctx.fillStyle = `rgba(180,30,30,${Math.max(0.35, 1 - s.dist/600)})`;
     ctx.fillRect(x, y, size, size);
-    // Голова
     ctx.fillStyle = '#a00';
     ctx.beginPath();
     ctx.arc(x + size/2, y + size*0.25, size*0.22, 0, Math.PI*2);
@@ -460,17 +460,14 @@ function drawEnemies() {
   }
 }
 
-// ===== ГЛАВНЫЙ ЦИКЛ =====
 function loop() {
   if (gameState !== 'play') return;
-
   movePlayer();
   updateEnemies();
   castRays();
   drawEnemies();
-
   requestAnimationFrame(loop);
 }
 </script>
 </body>
- </html>
+     </html>
