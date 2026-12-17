@@ -2,9 +2,10 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>2.5D Shooter</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
   body {
     background: #0a0a0a;
     color: #eee;
@@ -32,7 +33,6 @@
     height: 100%;
   }
 
-  /* ===== ОБЩИЕ ЭКРАНЫ ===== */
   .screen {
     position: absolute;
     inset: 0;
@@ -46,7 +46,7 @@
 
   .hidden { display: none !important; }
 
-  /* ===== ВЫБОР УСТРОЙСТВА ===== */
+  /* Выбор устройства */
   #deviceSelect {
     flex-direction: row;
     gap: 40px;
@@ -75,19 +75,9 @@
     box-shadow: 0 15px 30px rgba(255, 42, 42, 0.15);
   }
 
-  .device-tile .icon {
-    font-size: 72px;
-    margin-bottom: 25px;
-  }
+  .device-tile .icon { font-size: 72px; margin-bottom: 25px; }
+  .device-tile .title { font-size: 32px; font-weight: 700; letter-spacing: 2px; }
 
-  .device-tile .title {
-    font-size: 32px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    color: #eee;
-  }
-
-  /* ===== МЕНЮ ===== */
   .screen h1 {
     font-size: 64px;
     font-weight: 800;
@@ -132,7 +122,7 @@
     box-shadow: none;
   }
 
-  /* ===== HUD ===== */
+  /* HUD */
   #hud {
     position: absolute;
     bottom: 20px;
@@ -148,10 +138,7 @@
     z-index: 10;
   }
 
-  #weaponName {
-    color: #ffcc00;
-    letter-spacing: 1px;
-  }
+  #weaponName { color: #ffcc00; letter-spacing: 1px; }
 
   #crosshair {
     position: absolute;
@@ -163,21 +150,102 @@
     pointer-events: none;
     z-index: 10;
   }
-  #crosshair::before,
-  #crosshair::after {
+  #crosshair::before, #crosshair::after {
     content: '';
     position: absolute;
     background: rgba(255,255,255,0.9);
   }
-  #crosshair::before {
-    width: 2px;
-    height: 16px;
-    left: 7px;
+  #crosshair::before { width: 2px; height: 16px; left: 7px; }
+  #crosshair::after { width: 16px; height: 2px; top: 7px; }
+
+  /* ===== МОБИЛЬНЫЕ КНОПКИ ===== */
+  #mobileControls {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 15;
   }
-  #crosshair::after {
-    width: 16px;
-    height: 2px;
-    top: 7px;
+
+  #joystickZone {
+    position: absolute;
+    left: 30px;
+    bottom: 30px;
+    width: 160px;
+    height: 160px;
+    pointer-events: auto;
+  }
+
+  #joystickBase {
+    width: 160px;
+    height: 160px;
+    background: rgba(255,255,255,0.12);
+    border: 3px solid rgba(255,255,255,0.25);
+    border-radius: 50%;
+    position: relative;
+  }
+
+  #joystickStick {
+    width: 70px;
+    height: 70px;
+    background: rgba(255,42,42,0.85);
+    border-radius: 50%;
+    position: absolute;
+    top: 45px;
+    left: 45px;
+    transition: none;
+  }
+
+  #shootBtn {
+    position: absolute;
+    right: 40px;
+    bottom: 50px;
+    width: 110px;
+    height: 110px;
+    background: rgba(255,42,42,0.85);
+    border: 4px solid rgba(255,255,255,0.3);
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 22px;
+    font-weight: 700;
+    color: white;
+    pointer-events: auto;
+    user-select: none;
+  }
+
+  #shootBtn:active {
+    background: rgba(255,80,80,1);
+    transform: scale(0.92);
+  }
+
+  #weaponBtns {
+    position: absolute;
+    right: 40px;
+    bottom: 180px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    pointer-events: auto;
+  }
+
+  .wpn-btn {
+    width: 54px;
+    height: 54px;
+    background: rgba(0,0,0,0.6);
+    border: 2px solid #666;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 20px;
+    font-weight: 700;
+    color: #ccc;
+  }
+
+  .wpn-btn.active {
+    border-color: #ffcc00;
+    color: #ffcc00;
   }
 </style>
 </head>
@@ -194,33 +262,46 @@
     <div>🔫 <span id="ammo">12</span></div>
   </div>
 
-  <!-- ===== ВЫБОР УСТРОЙСТВА ===== -->
+  <!-- Мобильные кнопки -->
+  <div id="mobileControls" class="hidden">
+    <div id="joystickZone">
+      <div id="joystickBase">
+        <div id="joystickStick"></div>
+      </div>
+    </div>
+
+    <div id="shootBtn">ОГОНЬ</div>
+
+    <div id="weaponBtns">
+      <div class="wpn-btn active" data-wpn="0">1</div>
+      <div class="wpn-btn" data-wpn="1">2</div>
+    </div>
+  </div>
+
+  <!-- Выбор устройства -->
   <div id="deviceSelect" class="screen">
     <div class="device-tile" onclick="selectDevice(false)">
       <div class="icon">🖥️</div>
       <div class="title">ПК</div>
     </div>
-
     <div class="device-tile" onclick="selectDevice(true)">
       <div class="icon">📱</div>
       <div class="title">ТЕЛЕФОН</div>
     </div>
   </div>
 
-  <!-- ===== ГЛАВНОЕ МЕНЮ ===== -->
+  <!-- Меню -->
   <div id="menu" class="screen hidden">
     <h1>SHOOTER</h1>
     <button class="btn" onclick="startGame()">Играть</button>
   </div>
 
-  <!-- ===== ПАУЗА ===== -->
   <div id="pause" class="screen hidden">
     <h1>ПАУЗА</h1>
     <button class="btn" onclick="resumeGame()">Продолжить</button>
     <button class="btn btn-secondary" onclick="location.reload()">В меню</button>
   </div>
 
-  <!-- ===== GAME OVER ===== -->
   <div id="gameover" class="screen hidden">
     <h1>ПОГИБ</h1>
     <button class="btn" onclick="location.reload()">Заново</button>
@@ -233,7 +314,6 @@ const ctx = canvas.getContext('2d');
 const W = canvas.width;
 const H = canvas.height;
 
-// ===== НАСТРОЙКИ =====
 const FOV = Math.PI / 3;
 const HALF_FOV = FOV / 2;
 const NUM_RAYS = 320;
@@ -265,13 +345,7 @@ const MAP_W = map[0].length;
 const MAP_H = map.length;
 const TILE = 64;
 
-let player = {
-  x: 1.5 * TILE,
-  y: 1.5 * TILE,
-  angle: 0,
-  hp: 100,
-  speed: 2.8
-};
+let player = { x: 1.5 * TILE, y: 1.5 * TILE, angle: 0, hp: 100, speed: 2.8 };
 
 const weapons = [
   { name: 'ПИСТОЛЕТ', damage: 25, ammo: 12, maxAmmo: 12, fireRate: 280 },
@@ -279,8 +353,7 @@ const weapons = [
 ];
 let currentWeapon = 0;
 let lastShot = 0;
-let kills = 0;
-let isMobile = false;          // выбранное устройство
+let isMobile = false;
 
 let enemies = [];
 function spawnEnemies() {
@@ -295,7 +368,18 @@ function spawnEnemies() {
 
 const keys = {};
 let mouseLocked = false;
-let gameState = 'device';     // device → menu → play → pause → dead
+let gameState = 'device';
+
+// ===== Мобильное управление =====
+let joyActive = false;
+let joyDX = 0;
+let joyDY = 0;
+let lookTouchId = null;
+let lastLookX = 0;
+
+const stick = document.getElementById('joystickStick');
+const base = document.getElementById('joystickBase');
+const shootBtn = document.getElementById('shootBtn');
 
 document.addEventListener('keydown', e => {
   keys[e.code] = true;
@@ -309,7 +393,7 @@ canvas.addEventListener('click', () => {
   if (gameState === 'play' && !mouseLocked && !isMobile) {
     canvas.requestPointerLock();
   }
-  if (gameState === 'play') shoot();
+  if (gameState === 'play' && !isMobile) shoot();
 });
 
 document.addEventListener('pointerlockchange', () => {
@@ -322,7 +406,7 @@ document.addEventListener('mousemove', e => {
   }
 });
 
-// ===== ВЫБОР УСТРОЙСТВА =====
+// ===== Выбор устройства =====
 function selectDevice(mobile) {
   isMobile = mobile;
   document.getElementById('deviceSelect').classList.add('hidden');
@@ -334,19 +418,20 @@ function startGame() {
   document.getElementById('menu').classList.add('hidden');
   document.getElementById('hud').classList.remove('hidden');
   document.getElementById('crosshair').classList.remove('hidden');
+
+  if (isMobile) {
+    document.getElementById('mobileControls').classList.remove('hidden');
+  }
+
   player.hp = 100;
   weapons[0].ammo = 12;
   weapons[1].ammo = 6;
   currentWeapon = 0;
-  kills = 0;
   spawnEnemies();
   updateHUD();
   gameState = 'play';
 
-  if (!isMobile) {
-    canvas.requestPointerLock();
-  }
-
+  if (!isMobile) canvas.requestPointerLock();
   requestAnimationFrame(loop);
 }
 
@@ -369,11 +454,15 @@ function gameOver() {
   document.getElementById('gameover').classList.remove('hidden');
   document.getElementById('hud').classList.add('hidden');
   document.getElementById('crosshair').classList.add('hidden');
+  document.getElementById('mobileControls').classList.add('hidden');
 }
 
 function switchWeapon(id) {
   currentWeapon = id;
   updateHUD();
+  document.querySelectorAll('.wpn-btn').forEach(btn => {
+    btn.classList.toggle('active', parseInt(btn.dataset.wpn) === id);
+  });
 }
 
 function updateHUD() {
@@ -391,7 +480,6 @@ function shoot() {
   updateHUD();
 
   const rayAngle = player.angle;
-  let hit = false;
   for (let d = 0; d < MAX_DEPTH * TILE; d += 4) {
     const rx = player.x + Math.cos(rayAngle) * d;
     const ry = player.y + Math.sin(rayAngle) * d;
@@ -405,18 +493,110 @@ function shoot() {
         e.hp -= w.damage;
         if (e.hp <= 0) {
           e.alive = false;
-          kills++;
         }
-        hit = true;
-        break;
+        return;
       }
     }
-    if (hit) break;
   }
 }
 
+// ===== Джойстик =====
+function handleJoyStart(e) {
+  e.preventDefault();
+  joyActive = true;
+  updateJoy(e);
+}
+
+function handleJoyMove(e) {
+  if (!joyActive) return;
+  e.preventDefault();
+  updateJoy(e);
+}
+
+function handleJoyEnd(e) {
+  joyActive = false;
+  joyDX = 0;
+  joyDY = 0;
+  stick.style.top = '45px';
+  stick.style.left = '45px';
+}
+
+function updateJoy(e) {
+  const touch = e.touches ? e.touches[0] : e;
+  const rect = base.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+
+  let dx = touch.clientX - centerX;
+  let dy = touch.clientY - centerY;
+  const maxDist = 45;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist > maxDist) {
+    dx = (dx / dist) * maxDist;
+    dy = (dy / dist) * maxDist;
+  }
+
+  stick.style.left = (45 + dx) + 'px';
+  stick.style.top = (45 + dy) + 'px';
+
+  joyDX = dx / maxDist;
+  joyDY = dy / maxDist;
+}
+
+base.addEventListener('touchstart', handleJoyStart, {passive: false});
+base.addEventListener('touchmove', handleJoyMove, {passive: false});
+base.addEventListener('touchend', handleJoyEnd);
+base.addEventListener('touchcancel', handleJoyEnd);
+
+// Стрельба
+shootBtn.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  shoot();
+}, {passive: false});
+
+// Смена оружия
+document.querySelectorAll('.wpn-btn').forEach(btn => {
+  btn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    switchWeapon(parseInt(btn.dataset.wpn));
+  }, {passive: false});
+});
+
+// Поворот камеры пальцем (правая половина экрана)
+canvas.addEventListener('touchstart', (e) => {
+  if (!isMobile || gameState !== 'play') return;
+  const touch = e.touches[0];
+  if (touch.clientX > window.innerWidth / 2) {
+    lookTouchId = touch.identifier;
+    lastLookX = touch.clientX;
+  }
+}, {passive: false});
+
+canvas.addEventListener('touchmove', (e) => {
+  if (!isMobile || lookTouchId === null) return;
+  for (let t of e.changedTouches) {
+    if (t.identifier === lookTouchId) {
+      const dx = t.clientX - lastLookX;
+      player.angle += dx * 0.005;
+      lastLookX = t.clientX;
+      break;
+    }
+  }
+}, {passive: false});
+
+canvas.addEventListener('touchend', (e) => {
+  for (let t of e.changedTouches) {
+    if (t.identifier === lookTouchId) {
+      lookTouchId = null;
+    }
+  }
+});
+
 function movePlayer() {
   let dx = 0, dy = 0;
+
+  // Клавиатура
   if (keys['KeyW']) {
     dx += Math.cos(player.angle) * player.speed;
     dy += Math.sin(player.angle) * player.speed;
@@ -432,6 +612,16 @@ function movePlayer() {
   if (keys['KeyD']) {
     dx += Math.cos(player.angle + Math.PI/2) * player.speed * 0.7;
     dy += Math.sin(player.angle + Math.PI/2) * player.speed * 0.7;
+  }
+
+  // Джойстик
+  if (isMobile && (joyDX !== 0 || joyDY !== 0)) {
+    // Вперёд/назад относительно взгляда
+    dx += Math.cos(player.angle) * (-joyDY) * player.speed;
+    dy += Math.sin(player.angle) * (-joyDY) * player.speed;
+    // Влево/вправо
+    dx += Math.cos(player.angle + Math.PI/2) * joyDX * player.speed * 0.8;
+    dy += Math.sin(player.angle + Math.PI/2) * joyDX * player.speed * 0.8;
   }
 
   const nextX = player.x + dx;
@@ -467,29 +657,22 @@ function castRays() {
   ctx.fillRect(0, H/2, W, H/2);
 
   let rayAngle = player.angle - HALF_FOV;
-
   for (let ray = 0; ray < NUM_RAYS; ray++) {
     let depth = 0;
     let hit = false;
-
     while (depth < MAX_DEPTH * TILE && !hit) {
       depth += 2;
       const wallX = player.x + Math.cos(rayAngle) * depth;
       const wallY = player.y + Math.sin(rayAngle) * depth;
       const mx = Math.floor(wallX / TILE);
       const my = Math.floor(wallY / TILE);
-
-      if (mx < 0 || my < 0 || mx >= MAP_W || my >= MAP_H || map[my][mx] === 1) {
-        hit = true;
-      }
+      if (mx < 0 || my < 0 || mx >= MAP_W || my >= MAP_H || map[my][mx] === 1) hit = true;
     }
-
     depth *= Math.cos(player.angle - rayAngle);
     const projHeight = Math.min(PROJ_COEFF / (depth + 0.0001), H * 2);
     const brightness = Math.max(40, 220 - depth * 0.55);
     ctx.fillStyle = `rgb(\( {brightness*0.55}, \){brightness*0.55},${brightness})`;
     ctx.fillRect(ray * SCALE, H/2 - projHeight/2, SCALE + 1, projHeight);
-
     rayAngle += DELTA_ANGLE;
   }
 }
@@ -502,22 +685,17 @@ function drawEnemies() {
     const dy = e.y - player.y;
     const dist = Math.hypot(dx, dy);
     let angle = Math.atan2(dy, dx) - player.angle;
-
     while (angle > Math.PI) angle -= Math.PI * 2;
     while (angle < -Math.PI) angle += Math.PI * 2;
-
     if (Math.abs(angle) < HALF_FOV + 0.2 && dist > 30) {
       sprites.push({ e, dist, angle });
     }
   }
-
   sprites.sort((a, b) => b.dist - a.dist);
-
   for (let s of sprites) {
     const size = Math.min(300, (TILE * 1.8 * DIST) / s.dist);
     const x = W/2 + Math.tan(s.angle) * DIST - size/2;
     const y = H/2 - size/2;
-
     ctx.fillStyle = `rgba(180,30,30,${Math.max(0.35, 1 - s.dist/600)})`;
     ctx.fillRect(x, y, size, size);
     ctx.fillStyle = '#a00';
