@@ -21,9 +21,9 @@
     width: 960px;
     height: 540px;
     background: #000;
-    border-radius: 8px;
+    border-radius: 10px;
     overflow: hidden;
-    box-shadow: 0 0 40px rgba(0,0,0,0.9);
+    box-shadow: 0 0 50px rgba(0,0,0,0.9);
   }
 
   canvas {
@@ -32,7 +32,7 @@
     height: 100%;
   }
 
-  /* ===== ЭКРАНЫ ===== */
+  /* ===== ОБЩИЕ ЭКРАНЫ ===== */
   .screen {
     position: absolute;
     inset: 0;
@@ -44,13 +44,56 @@
     z-index: 20;
   }
 
+  .hidden { display: none !important; }
+
+  /* ===== ВЫБОР УСТРОЙСТВА ===== */
+  #deviceSelect {
+    flex-direction: row;
+    gap: 40px;
+    padding: 40px;
+  }
+
+  .device-tile {
+    width: 340px;
+    height: 320px;
+    background: #141414;
+    border: 3px solid #333;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    user-select: none;
+  }
+
+  .device-tile:hover {
+    border-color: #ff2a2a;
+    background: #1c1010;
+    transform: translateY(-8px);
+    box-shadow: 0 15px 30px rgba(255, 42, 42, 0.15);
+  }
+
+  .device-tile .icon {
+    font-size: 72px;
+    margin-bottom: 25px;
+  }
+
+  .device-tile .title {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #eee;
+  }
+
+  /* ===== МЕНЮ ===== */
   .screen h1 {
     font-size: 64px;
     font-weight: 800;
     letter-spacing: 6px;
     color: #ff2a2a;
-    text-shadow: 0 0 20px rgba(255, 40, 40, 0.6),
-                 0 0 40px rgba(255, 40, 40, 0.3);
+    text-shadow: 0 0 20px rgba(255, 40, 40, 0.6);
     margin-bottom: 50px;
   }
 
@@ -136,8 +179,6 @@
     height: 2px;
     top: 7px;
   }
-
-  .hidden { display: none !important; }
 </style>
 </head>
 <body>
@@ -153,20 +194,33 @@
     <div>🔫 <span id="ammo">12</span></div>
   </div>
 
-  <!-- ГЛАВНОЕ МЕНЮ -->
-  <div id="menu" class="screen">
+  <!-- ===== ВЫБОР УСТРОЙСТВА ===== -->
+  <div id="deviceSelect" class="screen">
+    <div class="device-tile" onclick="selectDevice(false)">
+      <div class="icon">🖥️</div>
+      <div class="title">ПК</div>
+    </div>
+
+    <div class="device-tile" onclick="selectDevice(true)">
+      <div class="icon">📱</div>
+      <div class="title">ТЕЛЕФОН</div>
+    </div>
+  </div>
+
+  <!-- ===== ГЛАВНОЕ МЕНЮ ===== -->
+  <div id="menu" class="screen hidden">
     <h1>SHOOTER</h1>
     <button class="btn" onclick="startGame()">Играть</button>
   </div>
 
-  <!-- ПАУЗА -->
+  <!-- ===== ПАУЗА ===== -->
   <div id="pause" class="screen hidden">
     <h1>ПАУЗА</h1>
     <button class="btn" onclick="resumeGame()">Продолжить</button>
     <button class="btn btn-secondary" onclick="location.reload()">В меню</button>
   </div>
 
-  <!-- GAME OVER -->
+  <!-- ===== GAME OVER ===== -->
   <div id="gameover" class="screen hidden">
     <h1>ПОГИБ</h1>
     <button class="btn" onclick="location.reload()">Заново</button>
@@ -226,6 +280,7 @@ const weapons = [
 let currentWeapon = 0;
 let lastShot = 0;
 let kills = 0;
+let isMobile = false;          // выбранное устройство
 
 let enemies = [];
 function spawnEnemies() {
@@ -240,7 +295,7 @@ function spawnEnemies() {
 
 const keys = {};
 let mouseLocked = false;
-let gameState = 'menu';
+let gameState = 'device';     // device → menu → play → pause → dead
 
 document.addEventListener('keydown', e => {
   keys[e.code] = true;
@@ -251,7 +306,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keyup', e => keys[e.code] = false);
 
 canvas.addEventListener('click', () => {
-  if (gameState === 'play' && !mouseLocked) {
+  if (gameState === 'play' && !mouseLocked && !isMobile) {
     canvas.requestPointerLock();
   }
   if (gameState === 'play') shoot();
@@ -262,10 +317,18 @@ document.addEventListener('pointerlockchange', () => {
 });
 
 document.addEventListener('mousemove', e => {
-  if (mouseLocked && gameState === 'play') {
+  if (mouseLocked && gameState === 'play' && !isMobile) {
     player.angle += e.movementX * 0.0025;
   }
 });
+
+// ===== ВЫБОР УСТРОЙСТВА =====
+function selectDevice(mobile) {
+  isMobile = mobile;
+  document.getElementById('deviceSelect').classList.add('hidden');
+  document.getElementById('menu').classList.remove('hidden');
+  gameState = 'menu';
+}
 
 function startGame() {
   document.getElementById('menu').classList.add('hidden');
@@ -279,7 +342,11 @@ function startGame() {
   spawnEnemies();
   updateHUD();
   gameState = 'play';
-  canvas.requestPointerLock();
+
+  if (!isMobile) {
+    canvas.requestPointerLock();
+  }
+
   requestAnimationFrame(loop);
 }
 
@@ -292,7 +359,7 @@ function pauseGame() {
 function resumeGame() {
   document.getElementById('pause').classList.add('hidden');
   gameState = 'play';
-  canvas.requestPointerLock();
+  if (!isMobile) canvas.requestPointerLock();
   requestAnimationFrame(loop);
 }
 
@@ -470,4 +537,4 @@ function loop() {
 }
 </script>
 </body>
-     </html>
+ </html>
